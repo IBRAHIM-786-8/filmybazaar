@@ -1,0 +1,261 @@
+# ============================================
+# .htaccess - FilmyBazaar
+# Complete configuration to remove Cloudflare challenges and clean URLs
+# ============================================
+
+# Enable Rewrite Engine
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # ============================================
+    # REMOVE CLOUDFLARE CHALLENGE PARAMETERS
+    # ============================================
+    # Remove Cloudflare challenge parameters from URLs
+    RewriteCond %{QUERY_STRING} (^|&)cf_chl=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)__cf_chl=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)cf_clearance=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)nocf=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)__cf_chl_tk=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)cf_chl_ver=(.*) [NC,OR]
+    RewriteCond %{QUERY_STRING} (^|&)cf_chl_captcha_tk=(.*) [NC]
+    RewriteRule ^(.*)$ /$1? [R=301,L]
+    
+    # Remove index.html from URLs (Clean URLs)
+    RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ /(.*)index\.html($|\ |\?)
+    RewriteRule ^ /%1 [R=301,L]
+    
+    # Remove trailing index.html
+    RewriteCond %{REQUEST_URI} /index\.html$ [NC]
+    RewriteRule ^(.*)/index\.html$ /$1 [R=301,L]
+    
+    # Remove trailing slash if not a directory
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [R=301,L]
+    
+    # Force HTTPS (Uncomment if you have SSL)
+    # RewriteCond %{HTTPS} off
+    # RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+    
+    # Remove www (Uncomment if needed)
+    # RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+    # RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
+    
+    # Handle all requests to index.html (SPA routing)
+    RewriteRule ^index\.html$ - [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.html [L]
+</IfModule>
+
+# ============================================
+# HEADERS - REMOVE CLOUDFLARE HEADERS
+# ============================================
+<IfModule mod_headers.c>
+    # Remove Cloudflare-specific headers
+    Header unset CF-RAY
+    Header unset CF-Cache-Status
+    Header unset CF-Polished
+    Header unset CF-Request-ID
+    Header unset CF-Connecting-IP
+    Header unset CF-IPCountry
+    Header unset CF-Worker
+    Header unset CF-RAY
+    Header unset X-Frame-Options
+    
+    # Set CORS headers for all resources
+    Header set Access-Control-Allow-Origin "*"
+    Header set Access-Control-Allow-Methods "GET, POST, OPTIONS, PUT, DELETE"
+    Header set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
+    
+    # Disable caching to prevent stale challenge pages
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+    
+    # Set security headers
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+    
+    # Allow iframe embedding (if needed)
+    Header set X-Frame-Options "SAMEORIGIN"
+</IfModule>
+
+# ============================================
+# FILE ACCESS - ALLOW ALL FILES
+# ============================================
+<FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|mp4|webm|json|xml)$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "max-age=31536000, public"
+        Header set Access-Control-Allow-Origin "*"
+    </IfModule>
+    Order Allow,Deny
+    Allow from all
+    Satisfy Any
+</FilesMatch>
+
+# Allow HTML files with no-cache
+<FilesMatch "\.(html|htm)$">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </IfModule>
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>
+
+# Allow PHP files
+<FilesMatch "\.(php)$">
+    Order Allow,Deny
+    Allow from all
+</FilesMatch>
+
+# Specifically allow app.js
+<Files "app.js">
+    <IfModule mod_headers.c>
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Access-Control-Allow-Origin "*"
+    </IfModule>
+    Order Allow,Deny
+    Allow from all
+    Satisfy Any
+</Files>
+
+# ============================================
+# DISABLE DIRECTORY BROWSING
+# ============================================
+Options -Indexes
+
+# ============================================
+# SET DEFAULT CHARSET
+# ============================================
+AddDefaultCharset UTF-8
+
+# ============================================
+# ENABLE GZIP COMPRESSION
+# ============================================
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json application/xml
+    AddOutputFilterByType DEFLATE application/x-javascript application/x-httpd-php
+    AddOutputFilterByType DEFLATE image/svg+xml
+    AddOutputFilterByType DEFLATE font/ttf font/otf image/svg+xml
+</IfModule>
+
+# ============================================
+# DISABLE ETAGS
+# ============================================
+<IfModule mod_headers.c>
+    Header unset ETag
+</IfModule>
+FileETag None
+
+# ============================================
+# BLOCK KNOWN BOTS THAT CAUSE CHALLENGES
+# ============================================
+<IfModule mod_rewrite.c>
+    RewriteCond %{HTTP_USER_AGENT} (AhrefsBot|SemrushBot|MJ12bot|Baiduspider|YandexBot|DotBot|BLEXBot|DataForSeoBot|SeznamBot|YandexBot|PetalBot) [NC]
+    RewriteRule .* - [F,L]
+</IfModule>
+
+# ============================================
+# PREVENT HOTLINKING (Optional)
+# ============================================
+<IfModule mod_rewrite.c>
+    RewriteCond %{HTTP_REFERER} !^$
+    RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?filmybazaar\.com [NC]
+    RewriteCond %{HTTP_REFERER} !^http(s)?://(www\.)?filmybazaar\.com.*$ [NC]
+    RewriteRule \.(jpg|jpeg|png|gif|svg|webp)$ - [F,L]
+</IfModule>
+
+# ============================================
+# ERROR DOCUMENTS
+# ============================================
+ErrorDocument 400 /index.html
+ErrorDocument 401 /index.html
+ErrorDocument 403 /index.html
+ErrorDocument 404 /index.html
+ErrorDocument 500 /index.html
+ErrorDocument 502 /index.html
+ErrorDocument 503 /index.html
+
+# ============================================
+# PHP SETTINGS (if using PHP)
+# ============================================
+<IfModule mod_php7.c>
+    php_value max_execution_time 300
+    php_value memory_limit 256M
+    php_value post_max_size 100M
+    php_value upload_max_filesize 100M
+    php_value max_input_time 300
+    php_value max_input_vars 5000
+</IfModule>
+
+<IfModule mod_php8.c>
+    php_value max_execution_time 300
+    php_value memory_limit 256M
+    php_value post_max_size 100M
+    php_value upload_max_filesize 100M
+    php_value max_input_time 300
+    php_value max_input_vars 5000
+</IfModule>
+
+# ============================================
+# SECURITY - PREVENT ACCESS TO HIDDEN FILES
+# ============================================
+<FilesMatch "^\.">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# ============================================
+# PREVENT ACCESS TO SENSITIVE FILES
+# ============================================
+<FilesMatch "(composer\.json|composer\.lock|package\.json|package-lock\.json|\.gitignore|\.env|\.htaccess|\.htpasswd|readme\.md|LICENSE|CHANGELOG)">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+
+# ============================================
+# HANDLE 403 FORBIDDEN - CONVERT TO 200 OK
+# ============================================
+<IfModule mod_rewrite.c>
+    # Specifically handle app.js 403 errors
+    RewriteCond %{REQUEST_URI} app\.js$ [NC]
+    RewriteRule ^(.*)$ $1 [L]
+    
+    # If file exists but forbidden, serve anyway
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME} app\.js$
+    RewriteRule .* - [L]
+    
+    # Handle 403 errors by serving index.html
+    ErrorDocument 403 /index.html
+</IfModule>
+
+# ============================================
+# CORS PREFLIGHT REQUESTS
+# ============================================
+<IfModule mod_headers.c>
+    RewriteCond %{REQUEST_METHOD} OPTIONS
+    RewriteRule ^(.*)$ $1 [R=200,L]
+    Header always set Access-Control-Allow-Origin "*"
+    Header always set Access-Control-Allow-Methods "GET, POST, PUT, DELETE, OPTIONS"
+    Header always set Access-Control-Allow-Headers "Content-Type, Authorization, X-Requested-With"
+</IfModule>
+
+# ============================================
+# SET CUSTOM 403 PAGE
+# ============================================
+<IfModule mod_rewrite.c>
+    RewriteCond %{REQUEST_URI} !^/index\.html
+    RewriteCond %{REQUEST_URI} !^/app\.js
+    RewriteCond %{REQUEST_URI} !^/style\.css
+    RewriteCond %{REQUEST_URI} !^/assets/
+    RewriteCond %{REQUEST_URI} !^/images/
+    RewriteCond %{REQUEST_URI} !^/fonts/
+    RewriteCond %{REQUEST_URI} !^/api/
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ /index.html [L]
+</IfModule>

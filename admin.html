@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FilmyBazaar - Admin Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #ff6b6b;
+            --primary-dark: #ff5252;
+            --secondary: #1e272e;
+            --surface: #2f3640;
+            --text: #ffffff;
+            --text-secondary: #bdc3c7;
+            --accent: #ffa502;
+            --danger: #ff4757;
+            --success: #00ff88;
+            --warning: #ffa502;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0c1f, #1a1a2e);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Password Protection Screen */
+        .password-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #0f0c1f, #1a1a2e);
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .password-container {
+            background: linear-gradient(135deg, #1e272e, #2f3640);
+            border-radius: 30px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 2px solid var(--primary);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .password-container h2 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .password-container p {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .password-input-group {
+            margin-bottom: 20px;
+        }
+
+        .password-input-group input {
+            width: 100%;
+            padding: 15px;
+            background: var(--surface);
+            border: 2px solid rgba(255,255,255,0.1);
+            border-radius: 15px;
+            color: white;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .password-input-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .password-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .password-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        .error-message {
+            color: var(--danger);
+            margin-top: 15px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Admin Panel Styles */
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #1a1a2e, #16213e);
+            border-right: 1px solid rgba(255, 107, 107, 0.3);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+
+        .sidebar-header {
+            padding: 25px 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header h2 {
+            color: var(--primary);
+            font-size: 24px;
+        }
+
+        .sidebar-header p {
+            color: var(--text-secondary);
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .nav-menu {
+            padding: 20px 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 107, 107, 0.1);
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        .nav-item i {
+            width: 24px;
+            font-size: 18px;
+        }
+
+        .badge {
+            background: var(--danger);
+            color: white;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        .logout-btn {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-radius: 0;
+            color: var(--danger);
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 71, 87, 0.2);
+            color: var(--danger);
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 20px 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+        }
+
+        .stat-title {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .reports-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .section-header h3 {
+            font-size: 20px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--text);
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active, .filter-btn:hover {
+            background: var(--primary);
+        }
+
+        .reports-table {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        th {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: var(--warning);
+            color: #000;
+        }
+
+        .status-resolved {
+            background: var(--success);
+            color: #000;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .resolve-btn {
+            background: var(--success);
+            color: #000;
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+        }
+
+        .view-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-secondary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1e272e, #2f3640);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid var(--primary);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .report-detail-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+        }
+
+        .report-detail-label {
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .admin-link {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            z-index: 99;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s ease;
+        }
+
+        .admin-link:hover {
+            transform: scale(1.05);
+            background: var(--primary-dark);
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                width: 260px;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 15px;
+            }
+            .menu-toggle {
+                display: block;
+                position: fixed;
+                top: 15px;
+                left: 15px;
+                z-index: 101;
+                background: var(--primary);
+                border: none;
+                color: white;
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                cursor: pointer;
+                font-size: 18px;
+            }
+            .stats-grid {
+                margin-top: 50px;
+            }
+            th, td {
+                font-size: 12px;
+                padding: 8px 10px;
+            }
+            .action-btn {
+                padding: 4px 8px;
+                font-size: 10px;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .menu-toggle {
+                display: none;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--surface);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Password Protection Screen -->
+    <div class="password-screen" id="passwordScreen">
+        <div class="password-container">
+            <i class="fas fa-lock" style="font-size: 60px; color: var(--primary); margin-bottom: 20px;"></i>
+            <h2>Admin Access</h2>
+            <p>Enter password to access admin panel</p>
+            <div class="password-input-group">
+                <input type="password" id="adminPassword" placeholder="Enter password" autofocus>
+            </div>
+            <button class="password-btn" id="unlockBtn">
+                <i class="fas fa-unlock-alt"></i> Unlock
+            </button>
+            <div class="error-message" id="errorMessage">
+                <i class="fas fa-exclamation-circle"></i> Incorrect password!
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel Content (Hidden until password is correct) -->
+    <div id="adminContent" style="display: none;">
+        <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+        <div class="admin-container">
+            <div class="sidebar" id="sidebar">
+                <div class="sidebar-header">
+                    <h2><i class="fas fa-crown"></i> FilmyBazaar</h2>
+                    <p>Admin Dashboard</p>
+                </div>
+                <div class="nav-menu">
+                    <div class="nav-item active" data-tab="reports">
+                        <i class="fas fa-flag"></i>
+                        <span>User Reports</span>
+                        <span class="badge" id="pendingCount">0</span>
+                    </div>
+                    <div class="nav-item" data-tab="stats">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Statistics</span>
+                    </div>
+                    <div class="nav-item" data-tab="settings">
+                        <i class="fas fa-cog"></i>
+                        <span>Settings</span>
+                    </div>
+                    <div class="nav-item logout-btn" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <!-- Reports Tab -->
+                <div id="reportsTab">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-title">Total Reports</div>
+                            <div class="stat-value" id="totalReports">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">Pending</div>
+                            <div class="stat-value" id="statPending">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-title">Resolved</div>
+                            <div class="stat-value" id="statResolved">0</div>
+                        </div>
+                    </div>
+
+                    <div class="reports-section">
+                        <div class="section-header">
+                            <h3><i class="fas fa-flag"></i> User Issue Reports</h3>
+                            <div class="filter-buttons">
+                                <button class="filter-btn active" data-filter="all">All</button>
+                                <button class="filter-btn" data-filter="pending">Pending</button>
+                                <button class="filter-btn" data-filter="resolved">Resolved</button>
+                            </div>
+                        </div>
+                        <div class="reports-table">
+                            <table id="reportsTable">
+                                <thead>
+                                    <tr>
+                                        <th>Content</th>
+                                        <th>Type</th>
+                                        <th>Issue</th>
+                                        <th>User Message</th>
+                                        <th>Date</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reportsBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Tab -->
+                <div id="statsTab" style="display: none;">
+                    <div class="reports-section">
+                        <h3><i class="fas fa-chart-pie"></i> Issue Statistics</h3>
+                        <div id="issueStats" style="margin-top: 20px;"></div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settingsTab" style="display: none;">
+                    <div class="reports-section">
+                        <h3><i class="fas fa-database"></i> Data Management</h3>
+                        <div style="margin-top: 20px; display: flex; gap: 15px; flex-wrap: wrap;">
+                            <button id="clearResolvedBtn" class="action-btn" style="background: var(--warning); padding: 12px 24px; font-size: 14px;">Clear All Resolved Reports</button>
+                            <button id="exportReportsBtn" class="action-btn" style="background: var(--primary); padding: 12px 24px; font-size: 14px;">Export Reports (JSON)</button>
+                            <button id="refreshBtn" class="action-btn" style="background: var(--success); padding: 12px 24px; font-size: 14px;">Refresh Data</button>
+                        </div>
+                        <div style="margin-top: 30px; padding: 20px; background: rgba(0,0,0,0.3); border-radius: 10px;">
+                            <h4><i class="fas fa-info-circle"></i> About Reports</h4>
+                            <p style="color: var(--text-secondary); margin-top: 10px;">Reports are stored locally in your browser. Data persists across sessions.</p>
+                            <p style="color: var(--text-secondary); margin-top: 5px; font-size: 12px;">To change password, edit admin-config.js file.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <a href="#" id="openMainApp" class="admin-link" target="_blank">
+            <i class="fas fa-tv"></i> Open Main App
+        </a>
+
+        <!-- Report Detail Modal -->
+        <div id="reportModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3>Report Details</h3>
+                    <button class="close-modal" onclick="closeReportModal()">&times;</button>
+                </div>
+                <div class="modal-body" id="reportModalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="admin-config.js"></script>
+    <script>
+        // Check if already logged in
+        function checkSession() {
+            const sessionData = localStorage.getItem(SESSION_KEY);
+            if (sessionData) {
+                try {
+                    const session = JSON.parse(sessionData);
+                    if (session.expiry > Date.now() && session.authenticated === true) {
+                        showAdminPanel();
+                        return true;
+                    }
+                } catch(e) {
+                    localStorage.removeItem(SESSION_KEY);
+                }
+            }
+            return false;
+        }
+        
+        // Show admin panel and hide password screen
+        function showAdminPanel() {
+            document.getElementById('passwordScreen').style.display = 'none';
+            document.getElementById('adminContent').style.display = 'block';
+            
+            // Store session with expiry
+            const sessionData = {
+                authenticated: true,
+                expiry: Date.now() + SESSION_EXPIRY
+            };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(sessionData));
+            loadReports();
+        }
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem(SESSION_KEY);
+            document.getElementById('passwordScreen').style.display = 'flex';
+            document.getElementById('adminContent').style.display = 'none';
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+        
+        // Password verification - SIMPLE AND WORKING
+        function verifyPassword() {
+            const enteredPassword = document.getElementById('adminPassword').value;
+            const errorMsg = document.getElementById('errorMessage');
+            
+            if (!enteredPassword) {
+                errorMsg.textContent = 'Please enter password!';
+                errorMsg.classList.add('show');
+                setTimeout(() => errorMsg.classList.remove('show'), 3000);
+                return;
+            }
+            
+            // Check against the password from config file
+            if (enteredPassword === ADMIN_PASSWORD) {
+                showAdminPanel();
+            } else {
+                errorMsg.textContent = 'Incorrect password!';
+                errorMsg.classList.add('show');
+                document.getElementById('adminPassword').value = '';
+                document.getElementById('adminPassword').focus();
+                setTimeout(() => {
+                    errorMsg.classList.remove('show');
+                }, 3000);
+            }
+        }
+        
+        // Handle enter key
+        document.getElementById('adminPassword')?.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                verifyPassword();
+            }
+        });
+        
+        document.getElementById('unlockBtn')?.addEventListener('click', verifyPassword);
+        
+        // ============ ADMIN PANEL FUNCTIONS ============
+        
+        const REPORTS_STORAGE_KEY = 'filmybazaar_reports';
+        let currentFilter = 'all';
+        let reports = [];
+
+        function loadReports() {
+            const stored = localStorage.getItem(REPORTS_STORAGE_KEY);
+            if (stored) {
+                try {
+                    reports = JSON.parse(stored);
+                } catch(e) { reports = []; }
+            } else {
+                reports = [];
+            }
+            updateStats();
+            renderReports();
+        }
+
+        function saveReports() {
+            localStorage.setItem(REPORTS_STORAGE_KEY, JSON.stringify(reports));
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = reports.length;
+            const pending = reports.filter(r => r.status === 'pending').length;
+            const resolved = reports.filter(r => r.status === 'resolved').length;
+            
+            document.getElementById('totalReports').innerText = total;
+            document.getElementById('statPending').innerText = pending;
+            document.getElementById('statResolved').innerText = resolved;
+            document.getElementById('pendingCount').innerText = pending;
+            
+            const issueCounts = {};
+            reports.forEach(r => {
+                issueCounts[r.issueType] = (issueCounts[r.issueType] || 0) + 1;
+            });
+            
+            const statsHtml = Object.entries(issueCounts).map(([type, count]) => `
+                <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between;">
+                    <span><i class="fas fa-exclamation-circle"></i> ${escapeHtml(type)}</span>
+                    <span style="color: var(--primary); font-weight: bold;">${count} reports</span>
+                </div>
+            `).join('');
+            document.getElementById('issueStats').innerHTML = statsHtml || '<p style="color: var(--text-secondary);">No reports yet</p>';
+        }
+
+        function formatDate(timestamp) {
+            return new Date(timestamp).toLocaleString();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function renderReports() {
+            const tbody = document.getElementById('reportsBody');
+            let filteredReports = reports;
+            
+            if (currentFilter === 'pending') {
+                filteredReports = reports.filter(r => r.status === 'pending');
+            } else if (currentFilter === 'resolved') {
+                filteredReports = reports.filter(r => r.status === 'resolved');
+            }
+            
+            filteredReports.sort((a, b) => b.timestamp - a.timestamp);
+            
+            if (filteredReports.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><i class="fas fa-inbox" style="font-size: 48px; margin-bottom: 15px;"></i><p>No reports found</p></div></td></tr>`;
+                return;
+            }
+            
+            tbody.innerHTML = filteredReports.map(report => `
+                <tr>
+                    <td><strong>${escapeHtml(report.contentTitle || 'Unknown')}</strong></td>
+                    <td>${report.contentType === 'movie' ? '🎬 Movie' : '📺 TV Show'}</td>
+                    <td><span style="background: var(--danger); color: white; padding: 4px 8px; border-radius: 20px; font-size: 11px;">${escapeHtml(report.issueType)}</span></td>
+                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(report.message || 'No message')}</td>
+                    <td>${formatDate(report.timestamp)}</td>
+                    <td><span class="status-badge ${report.status === 'pending' ? 'status-pending' : 'status-resolved'}">${report.status === 'pending' ? 'Pending' : 'Resolved'}</span></td>
+                    <td class="action-buttons">
+                        <button class="action-btn view-btn" onclick="viewReportDetail('${report.id}')"><i class="fas fa-eye"></i> View</button>
+                        ${report.status === 'pending' ? `<button class="action-btn resolve-btn" onclick="resolveReport('${report.id}')"><i class="fas fa-check"></i> Resolve</button>` : ''}
+                        <button class="action-btn delete-btn" onclick="deleteReport('${report.id}')"><i class="fas fa-trash"></i> Del</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.viewReportDetail = function(reportId) {
+            const report = reports.find(r => r.id === reportId);
+            if (!report) return;
+            
+            const modalBody = document.getElementById('reportModalBody');
+            modalBody.innerHTML = `
+                <div class="report-detail-item">
+                    <div class="report-detail-label">Content</div>
+                    <div>${escapeHtml(report.contentTitle)} (${report.contentType === 'movie' ? 'Movie' : 'TV Show'})</div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">ID: ${report.contentId}</div>
+                </div>
+                <div class="report-detail-item">
+                    <div class="report-detail-label">Issue Type</div>
+                    <div><span style="background: var(--danger); color: white; padding: 4px 10px; border-radius: 20px;">${escapeHtml(report.issueType)}</span></div>
+                </div>
+                <div class="report-detail-item">
+                    <div class="report-detail-label">User Message</div>
+                    <div style="white-space: pre-wrap;">${escapeHtml(report.message || 'No message provided')}</div>
+                </div>
+                <div class="report-detail-item">
+                    <div class="report-detail-label">Reported On</div>
+                    <div>${formatDate(report.timestamp)}</div>
+                </div>
+                <div class="report-detail-item">
+                    <div class="report-detail-label">Status</div>
+                    <div><span class="status-badge ${report.status === 'pending' ? 'status-pending' : 'status-resolved'}">${report.status === 'pending' ? 'Pending' : 'Resolved'}</span></div>
+                </div>
+                ${report.additionalInfo ? `<div class="report-detail-item"><div class="report-detail-label">Additional Info</div><div>${escapeHtml(report.additionalInfo)}</div></div>` : ''}
+            `;
+            document.getElementById('reportModal').classList.add('show');
+        };
+
+        window.closeReportModal = function() {
+            document.getElementById('reportModal').classList.remove('show');
+        };
+
+        window.resolveReport = function(reportId) {
+            const report = reports.find(r => r.id === reportId);
+            if (report) {
+                report.status = 'resolved';
+                report.resolvedAt = Date.now();
+                saveReports();
+                renderReports();
+                showToast('Report marked as resolved', 'success');
+            }
+        };
+
+        window.deleteReport = function(reportId) {
+            if (confirm('Are you sure you want to delete this report?')) {
+                reports = reports.filter(r => r.id !== reportId);
+                saveReports();
+                renderReports();
+                showToast('Report deleted', 'info');
+            }
+        };
+
+        document.getElementById('clearResolvedBtn')?.addEventListener('click', () => {
+            if (confirm('Delete all resolved reports? This cannot be undone.')) {
+                reports = reports.filter(r => r.status !== 'resolved');
+                saveReports();
+                renderReports();
+                showToast('All resolved reports cleared', 'success');
+            }
+        });
+
+        document.getElementById('exportReportsBtn')?.addEventListener('click', () => {
+            const dataStr = JSON.stringify(reports, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `filmybazaar_reports_${new Date().toISOString().slice(0,19)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Reports exported', 'success');
+        });
+
+        document.getElementById('refreshBtn')?.addEventListener('click', () => {
+            loadReports();
+            showToast('Data refreshed', 'info');
+        });
+
+        document.getElementById('openMainApp')?.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.open('index.html', '_blank');
+        });
+
+        document.getElementById('logoutBtn')?.addEventListener('click', logout);
+
+        function showToast(message, type) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: ${type === 'success' ? '#00ff88' : type === 'error' ? '#ff4757' : '#ff6b6b'};
+                color: #000;
+                padding: 12px 24px;
+                border-radius: 10px;
+                z-index: 9999;
+                animation: fadeInOut 3s ease;
+                font-weight: bold;
+            `;
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Tab switching
+        document.querySelectorAll('.nav-item').forEach(item => {
+            if (item.id === 'logoutBtn') return;
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+                const tab = item.dataset.tab;
+                document.getElementById('reportsTab').style.display = tab === 'reports' ? 'block' : 'none';
+                document.getElementById('statsTab').style.display = tab === 'stats' ? 'block' : 'none';
+                document.getElementById('settingsTab').style.display = tab === 'settings' ? 'block' : 'none';
+                if (tab === 'stats') updateStats();
+            });
+        });
+
+        // Filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentFilter = btn.dataset.filter;
+                renderReports();
+            });
+        });
+
+        // Mobile menu toggle
+        document.getElementById('menuToggle')?.addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('open');
+        });
+
+        // Close modal on outside click
+        window.onclick = function(event) {
+            const modal = document.getElementById('reportModal');
+            if (event.target === modal) {
+                modal.classList.remove('show');
+            }
+        };
+
+        // Animation style
+        const style = document.createElement('style');
+        style.textContent = `@keyframes fadeInOut { 0% { opacity: 0; transform: translateY(20px); } 15% { opacity: 1; transform: translateY(0); } 85% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(20px); } }`;
+        document.head.appendChild(style);
+        
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            if (localStorage.getItem(SESSION_KEY)) {
+                loadReports();
+            }
+        }, 30000);
+        
+        // Check session on load
+        checkSession();
+    </script>
+</body>
+</html>
